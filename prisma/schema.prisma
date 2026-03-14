@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String
+  phone         String          @unique
+  password      String
+  role          Role            @default(DRIVER)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  assignments   CarAssignment[]
+  driverProfile DriverProfile?
+  expenses      Expense[]
+  trips         Trip[]
+}
+
+model DriverProfile {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  licenseNumber String       @unique
+  address       String?
+  joiningDate   DateTime     @default(now())
+  status        DriverStatus @default(ACTIVE)
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Car {
+  id                 String          @id @default(cuid())
+  name               String
+  model              String
+  registrationNumber String          @unique
+  fuelType           FuelType
+  purchaseDate       DateTime?
+  status             CarStatus       @default(ACTIVE)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  assignments        CarAssignment[]
+  expenses           Expense[]
+  maintenanceRecords Maintenance[]
+  trips              Trip[]
+}
+
+model CarAssignment {
+  id         String    @id @default(cuid())
+  driverId   String
+  carId      String
+  assignedAt DateTime  @default(now())
+  returnedAt DateTime?
+  isActive   Boolean   @default(true)
+  car        Car       @relation(fields: [carId], references: [id])
+  driver     User      @relation(fields: [driverId], references: [id])
+
+  @@index([driverId])
+  @@index([carId])
+}
+
+model Trip {
+  id            String   @id @default(cuid())
+  driverId      String
+  carId         String
+  date          DateTime @default(now())
+  amount        Decimal  @db.Decimal(10, 2)
+  platform      Platform @default(DIRECT)
+  notes         String?
+  startLocation String?
+  destination   String?
+  car           Car      @relation(fields: [carId], references: [id])
+  driver        User     @relation(fields: [driverId], references: [id])
+
+  @@index([driverId])
+  @@index([carId])
+  @@index([date])
+}
+
+model Expense {
+  id        String      @id @default(cuid())
+  driverId  String
+  carId     String
+  type      ExpenseType
+  amount    Decimal     @db.Decimal(10, 2)
+  date      DateTime    @default(now())
+  notes     String?
+  billPhoto String?
+  car       Car         @relation(fields: [carId], references: [id])
+  driver    User        @relation(fields: [driverId], references: [id])
+
+  @@index([driverId])
+  @@index([carId])
+  @@index([date])
+}
+
+model Maintenance {
+  id              String    @id @default(cuid())
+  carId           String
+  serviceType     String
+  cost            Decimal   @db.Decimal(10, 2)
+  date            DateTime  @default(now())
+  nextServiceDate DateTime?
+  car             Car       @relation(fields: [carId], references: [id])
+
+  @@index([carId])
+}
+
+enum Role {
+  ADMIN
+  DRIVER
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  CNG
+  ELECTRIC
+}
+
+enum CarStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum DriverStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ExpenseType {
+  PETROL
+  CNG
+  FOOD
+  SERVICE
+  MAINTENANCE
+  TOLL
+  PARKING
+  OTHER
+}
+
+enum Platform {
+  DIRECT
+  UBER
+  OLA
+}
